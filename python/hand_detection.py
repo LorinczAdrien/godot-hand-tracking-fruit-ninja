@@ -45,7 +45,7 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
                 print("Error: failed to capture image")
                 break
             frame_annotated = frame.copy()
-            frame_timestamp_ms = int(time.time() * 1000)
+            frame_timestamp_ms = time.monotonic_ns() // 1_000_000
 
             # Check the frame for hands
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
