@@ -16,12 +16,16 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Virtual Hand Clone"
 run/main_scene="res://world.tscn"
-config/features=PackedStringArray("4.6", "GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 LineRenderer="*res://utils/line_renderer.gd"
+
+[dotnet]
+
+project/assembly_name="Virtual Hand Clone"
 
 [rendering]
 
