@@ -28,8 +28,9 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
         base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
         running_mode=mp.tasks.vision.RunningMode.VIDEO,
         num_hands=2,
-        min_hand_detection_confidence=0.2,
-        min_tracking_confidence=0.2,
+        min_hand_detection_confidence=0.5,  # default value
+        min_hand_presence_confidence=0.5,   # default value
+        min_tracking_confidence=0.5,        # default value
     )
 
     # fade in/out landmarks for video
