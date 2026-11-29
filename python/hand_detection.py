@@ -86,26 +86,20 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
                     # calculate bbox for the hand
                     pts = np.array([[int(landmark.x * frame.shape[1]), int(landmark.y * frame.shape[0])]
                                     for landmark in hand_landmarks], dtype=np.int32)
-                    bbox_xywh = cv2.boundingRect(pts)
+                    x, y, w, h = cv2.boundingRect(pts)
 
                     # scale bbox outwards by 10% from center
                     perc_inc = 0.1
-                    bbox_xywh = (
-                        int(bbox_xywh[0] - bbox_xywh[2] * perc_inc),
-                        int(bbox_xywh[1] - bbox_xywh[3] * perc_inc),
-                        int(bbox_xywh[2] + 2 * bbox_xywh[2] * perc_inc),
-                        int(bbox_xywh[3] + 2 * bbox_xywh[3] * perc_inc),
-                    )
+                    x = int(x - w * perc_inc)
+                    y = int(y - h * perc_inc)
+                    w = int(w + 2 * w * perc_inc)
+                    h = int(h + 2 * h * perc_inc)
 
                     # clamp bbox to be within the frame
-                    bbox_xywh = (
-                        max(0, bbox_xywh[0]),
-                        max(0, bbox_xywh[1]),
-                        min(frame.shape[1], bbox_xywh[2]),
-                        min(frame.shape[0], bbox_xywh[3]),
-                    )
+                    x, y = max(0, x), max(0, y)
+                    w, h = min(frame.shape[1], w), min(frame.shape[0], h)
 
-                    cv2.rectangle(frame_annotated, bbox_xywh, (255, 255, 255), 2)
+                    cv2.rectangle(frame_annotated, (x, y, w, h), (255, 255, 255), 2)
 
                     # label left/right handedness
                     classification = handedness[0].category_name
@@ -113,7 +107,7 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
                     cv2.putText(
                         frame_annotated,
                         f"{classification}: {score * 100:.0f}%",
-                        (bbox_xywh[0], bbox_xywh[1] - 10),
+                        (x, y - 10),
                         cv2.FONT_HERSHEY_SIMPLEX,
                         0.5,
                         (255, 255, 255),
