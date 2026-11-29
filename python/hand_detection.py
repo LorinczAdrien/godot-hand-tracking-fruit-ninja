@@ -7,19 +7,8 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-mp_hands = mp.tasks.vision.HandLandmarksConnections
-mp_drawing = mp.tasks.vision.drawing_utils
-mp_drawing_styles = mp.tasks.vision.drawing_styles
-BaseOptions = mp.tasks.BaseOptions
-HandLandmarker = mp.tasks.vision.HandLandmarker
-HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
-VisionRunningMode = mp.tasks.vision.RunningMode
 
-
-def run_hand_tracking_server(
-    server_ip: str,
-    server_port: int,
-) -> None:
+def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
     """
     Run the hand tracking which sends the hand coordinates via UDP.
 
@@ -35,9 +24,9 @@ def run_hand_tracking_server(
 
     # Create a hand landmarker instance with the video mode:
     model_path = Path(__file__).parent / "hand_landmarker.task"
-    options = HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(model_path)),
-        running_mode=VisionRunningMode.VIDEO,
+    options = mp.tasks.vision.HandLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
+        running_mode=mp.tasks.vision.RunningMode.VIDEO,
         num_hands=2,
         min_hand_detection_confidence=0.2,
         min_tracking_confidence=0.2,
@@ -47,7 +36,7 @@ def run_hand_tracking_server(
     show_landmarks = True
     alpha = 1.0
 
-    with HandLandmarker.create_from_options(options) as landmarker:
+    with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
         while cap.isOpened():
             # Get a frame from the webcam
             ret, frame = cap.read()
@@ -64,11 +53,8 @@ def run_hand_tracking_server(
             # One entry per hand; use top handedness (same as drawing). Higher score first.
             left_hand = None
             right_hand = None
-            for hls, hds in sorted(
-                zip(results.hand_landmarks, results.handedness),
-                key=lambda p: p[1][0].score,
-                reverse=True,
-            ):
+            for hls, hds in sorted(zip(results.hand_landmarks, results.handedness),
+                                   key=lambda p: p[1][0].score, reverse=True):
                 lm = [[round(hl.x, 3), round(hl.y, 3), round(hl.z, 3)] for hl in hls]
                 label = hds[0].category_name
                 if label == "Left" and left_hand is None:
@@ -82,30 +68,23 @@ def run_hand_tracking_server(
 
             # Send the hand coordinates to the client
             encoded_coords = json.dumps(hand_coords)
-
             # print(encoded_coords)
-
             client_socket.sendto(encoded_coords.encode(), (server_ip, server_port))
 
             # Draw the hand landmarks on the frame
             if results.hand_landmarks:
                 for hand_landmarks, handedness in zip(results.hand_landmarks, results.handedness):
-                    mp_drawing.draw_landmarks(
+                    mp.tasks.vision.drawing_utils.draw_landmarks(
                         frame_annotated,
                         hand_landmarks,
-                        mp_hands.HAND_CONNECTIONS,
-                        landmark_drawing_spec=mp_drawing_styles.get_default_hand_landmarks_style(),
-                        connection_drawing_spec=mp_drawing_styles.get_default_hand_connections_style(),
+                        mp.tasks.vision.HandLandmarksConnections.HAND_CONNECTIONS,
+                        landmark_drawing_spec=mp.tasks.vision.drawing_styles.get_default_hand_landmarks_style(),
+                        connection_drawing_spec=mp.tasks.vision.drawing_styles.get_default_hand_connections_style(),
                     )
 
-                    # calcualte bbox for the hand
-                    pts = np.array(
-                        [
-                            [int(landmark.x * frame.shape[1]), int(landmark.y * frame.shape[0])]
-                            for landmark in hand_landmarks
-                        ],
-                        dtype=np.int32,
-                    )
+                    # calculate bbox for the hand
+                    pts = np.array([[int(landmark.x * frame.shape[1]), int(landmark.y * frame.shape[0])]
+                                    for landmark in hand_landmarks], dtype=np.int32)
                     bbox_xywh = cv2.boundingRect(pts)
 
                     # scale bbox outwards by 10% from center
@@ -161,12 +140,8 @@ def run_hand_tracking_server(
                 show_landmarks = not show_landmarks
 
     cv2.destroyAllWindows()
-
     cap.release()
 
 
 if __name__ == "__main__":
-    run_hand_tracking_server(
-        server_ip="127.0.0.1",
-        server_port=4242,
-    )
+    run_hand_tracking_server(server_ip="127.0.0.1", server_port=4242)
