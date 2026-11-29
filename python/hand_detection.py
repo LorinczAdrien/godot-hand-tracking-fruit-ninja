@@ -95,9 +95,10 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
                     w = int(w + 2 * w * perc_inc)
                     h = int(h + 2 * h * perc_inc)
 
-                    # clamp bbox to be within the frame
+                    # clamp bbox to be within the frame (clamp the edges, then recompute the size)
+                    right, bottom = min(frame.shape[1], x + w), min(frame.shape[0], y + h)
                     x, y = max(0, x), max(0, y)
-                    w, h = min(frame.shape[1], w), min(frame.shape[0], h)
+                    w, h = right - x, bottom - y
 
                     cv2.rectangle(frame_annotated, (x, y, w, h), (255, 255, 255), 2)
 
