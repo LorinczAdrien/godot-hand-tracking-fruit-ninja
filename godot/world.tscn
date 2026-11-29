@@ -31,7 +31,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
 
 [node name="HandTracking" type="Node3D" parent="." unique_id=146020620]
 script = ExtResource("1_vbggk")
-show_left_hand = false
 
 [node name="Box" parent="." unique_id=1604582534 instance=ExtResource("2_fj7yv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
