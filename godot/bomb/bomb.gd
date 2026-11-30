@@ -12,7 +12,8 @@ signal defused
 const RADIUS: float = 1.2
 
 const COLOR: Color = Color(0.12, 0.12, 0.14)
-const HELD_COLOR: Color = Color(0.85, 0.15, 0.1)
+const RED_COLOR: Color = Color(0.85, 0.15, 0.1)
+const HELD_COLOR: Color = Color(0.8156863, 0.8156863, 0.8156863)
 
 var velocity: Vector3
 # The bomb falls out once it is fully below this height (the bottom edge of the screen)
@@ -40,6 +41,14 @@ func _ready() -> void:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = mesh
 	add_child(mesh_instance)
+
+func _process(delta: float) -> void:
+	if not held:
+		# Shift the color from the default to red and back, so the bomb is more visible
+		var t := (sin(Time.get_ticks_msec() * 0.01) + 1.0)	# [0, 2]
+		t = t * 0.5	# [0, 1]
+		if _material != null:
+			_material.albedo_color = COLOR.lerp(RED_COLOR, t)
 
 func _physics_process(delta: float) -> void:
 	if _done or held or frozen:
