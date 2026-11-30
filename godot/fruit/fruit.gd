@@ -1,0 +1,34 @@
+extends Area3D
+
+class_name Fruit
+
+signal shot
+signal escaped
+
+# Must match the mesh and collision shape radius in fruit.tscn
+const RADIUS: float = 1.5
+
+var velocity: Vector3
+# The fruit escapes once it is fully below this height (the bottom edge of the screen)
+var bottom_y: float
+
+# Set once the fruit was shot or escaped, so it is only counted once
+var _done: bool = false
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _physics_process(delta: float) -> void:
+	global_position += velocity * delta
+	if not _done and global_position.y < bottom_y - RADIUS:
+		_done = true
+		escaped.emit()
+		queue_free()
+
+func _on_body_entered(body: Node3D) -> void:
+	if _done or not body is Bullet:
+		return
+	_done = true
+	body.queue_free()
+	shot.emit()
+	queue_free()
