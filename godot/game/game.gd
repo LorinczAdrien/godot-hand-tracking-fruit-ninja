@@ -4,10 +4,6 @@ class_name Game
 
 const FRUIT_SCENE: PackedScene = preload("res://fruit/fruit.tscn")
 
-# Depth of the plane the game is played in: the hands, and so the bullets, are at about z = 1
-# (see Hand.parse_hand_landmarks_from_data)
-const PLAY_PLANE_Z: float = 1.0
-
 @export var max_hp: int = 10
 @export var spawn_interval_min: float = 0.8
 @export var spawn_interval_max: float = 1.6
@@ -82,7 +78,7 @@ func _spawn_fruit() -> void:
 	_fruits.add_child(fruit)
 	# Start just above the top edge, fully inside the screen horizontally
 	var x = randf_range(top_left.x + Fruit.RADIUS, bottom_right.x - Fruit.RADIUS)
-	fruit.global_position = Vector3(x, top_left.y + Fruit.RADIUS, PLAY_PLANE_Z)
+	fruit.global_position = Vector3(x, top_left.y + Fruit.RADIUS, PlayPlane.Z)
 	fruit.velocity = Vector3.DOWN * randf_range(fall_speed_min, fall_speed_max)
 	fruit.bottom_y = bottom_right.y
 	fruit.shot.connect(_on_fruit_shot)
@@ -133,7 +129,7 @@ func _update_time_stop_bar() -> void:
 # World positions of the screen's top-left and bottom-right corners on the play plane
 func _play_area_corners() -> Array:
 	var camera := get_viewport().get_camera_3d()
-	var depth := camera.global_position.z - PLAY_PLANE_Z
+	var depth := camera.global_position.z - PlayPlane.Z
 	var screen_size := get_viewport().get_visible_rect().size
 	return [camera.project_position(Vector2.ZERO, depth), camera.project_position(screen_size, depth)]
 

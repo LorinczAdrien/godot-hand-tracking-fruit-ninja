@@ -118,9 +118,11 @@ func _update_gesture_label() -> void:
 		_gesture_label.global_position = hand_landmarks[Landmark.WRIST].global_position + Vector3.DOWN * 1.5
 
 func _shoot() -> void:
-	var tip = hand_landmarks[Landmark.INDEX_TIP].global_position
-	var dir = tip - hand_landmarks[Landmark.INDEX_MCP].global_position
-	dir.z = 0
+	# Start and aim on the play plane, where the finger appears to be on screen
+	var camera := get_viewport().get_camera_3d()
+	var tip := PlayPlane.project(camera, hand_landmarks[Landmark.INDEX_TIP].global_position)
+	var knuckle := PlayPlane.project(camera, hand_landmarks[Landmark.INDEX_MCP].global_position)
+	var dir := tip - knuckle
 	if dir.is_zero_approx():
 		return
 	dir = dir.normalized()
