@@ -13,6 +13,8 @@ var right_hand: Hand
 @export var show_left_hand: bool = true
 @export var show_right_hand: bool = true
 
+@export var hand_fire_interval: float = 0.4
+
 func _ready() -> void:
 	server = UDPServer.new()
 	server.listen(PORT)
@@ -25,6 +27,7 @@ func _ready() -> void:
 
 func _create_new_hand() -> Hand:
 	var hand_instance := Hand.new()
+	hand_instance.fire_interval = hand_fire_interval
 	add_child(hand_instance)
 	return hand_instance
 

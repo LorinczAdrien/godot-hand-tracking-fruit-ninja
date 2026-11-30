@@ -38,7 +38,7 @@ const HAND_LINES_MAPPING = [
 # Hand counts as lost if no data arrived for this long
 const TRACKING_TIMEOUT_MS: int = 200
 
-@export var fire_interval: float = 0.3
+@export var fire_interval: float = 0.4
 # Show the recognized gesture's name under the hand
 @export var show_gesture_label: bool = true
 
