@@ -11,7 +11,8 @@ enum Finger {
 }
 
 const FINGER_TIPS = [
-	4, 8, 12, 16, 20
+	Hand.Landmark.THUMB_TIP, Hand.Landmark.INDEX_TIP, Hand.Landmark.MIDDLE_TIP,
+	Hand.Landmark.RING_TIP, Hand.Landmark.PINKY_TIP,
 ]
 
 @export var sphere: MeshInstance3D
@@ -51,15 +52,15 @@ func from_landmark_id(id: int) -> void:
 	landmark_id = id
 	type = LandmarkType.TIP if id in FINGER_TIPS else LandmarkType.OTHER
 	
-	if id == 0:
+	if id == Hand.Landmark.WRIST:
 		finger = Finger.ROOT
-	elif id <= 4:
+	elif id <= Hand.Landmark.THUMB_TIP:
 		finger = Finger.THUMB
-	elif id <= 8:
+	elif id <= Hand.Landmark.INDEX_TIP:
 		finger = Finger.INDEX
-	elif id <= 12:
+	elif id <= Hand.Landmark.MIDDLE_TIP:
 		finger = Finger.MIDDLE
-	elif id <= 16:
+	elif id <= Hand.Landmark.RING_TIP:
 		finger = Finger.RING
 	else:
 		finger = Finger.PINKY
