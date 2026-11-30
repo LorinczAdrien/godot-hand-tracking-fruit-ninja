@@ -3,7 +3,7 @@ extends Node3D
 class_name Hand
 
 const NUM_LANDMARKS: int = 21
-const HAND_SCALE: float = 30.0
+const CAMERA_IMAGE_SIZE := Vector2(640, 480)
 
 # MediaPipe's hand landmarks
 # Per finger from the palm outwards: MCP (knuckle), PIP (middle joint), DIP, TIP; the thumb has CMC, MCP, IP, TIP
@@ -144,11 +144,21 @@ func _update_hand_landmark(landmark_id: int, landmark_pos: Vector3) -> void:
 	var lm = hand_landmarks[landmark_id]
 	lm.target = landmark_pos
 
+# hand_data: MediaPipe landmarks, x and y normalized to 0..1 over the camera image
 func parse_hand_landmarks_from_data(hand_data: Array) -> void:
 	_last_data_ms = Time.get_ticks_msec()
+	var camera := get_viewport().get_camera_3d()
+	var screen_size := get_viewport().get_visible_rect().size
+	# Fit the camera image to the screen
+	var image_on_screen := CAMERA_IMAGE_SIZE * maxf(screen_size.x / CAMERA_IMAGE_SIZE.x, screen_size.y / CAMERA_IMAGE_SIZE.y)
+	var play_depth := camera.global_position.z - PlayPlane.Z
+	var world_per_pixel := camera.project_position(Vector2.RIGHT, play_depth).x - camera.project_position(Vector2.ZERO, play_depth).x
+	var depth_scale := image_on_screen.x * world_per_pixel
+	
 	for lm_id in range(NUM_LANDMARKS):
 		var lm_data = hand_data[lm_id]
-		var pos_cam = Vector3(lm_data[0], lm_data[1], lm_data[2]) - Vector3.ONE * 0.5
-		var pos_xyz = Vector3(-pos_cam[0], -pos_cam[1], pos_cam[2]) * HAND_SCALE
-		pos_xyz.z += 16
-		_update_hand_landmark(lm_id, pos_xyz)
+		# x is mirrored, so the virtual hand moves like a mirror image
+		var screen_pos: Vector2 = screen_size / 2.0 + Vector2(0.5 - lm_data[0], lm_data[1] - 0.5) * image_on_screen
+		var z: float = PlayPlane.Z + lm_data[2] * depth_scale
+		# The point at that depth which appears at screen_pos
+		_update_hand_landmark(lm_id, camera.project_position(screen_pos, camera.global_position.z - z))
