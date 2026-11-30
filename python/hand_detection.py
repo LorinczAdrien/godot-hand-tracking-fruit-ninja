@@ -1,6 +1,7 @@
 import json
 import socket
 import time
+import argparse
 from pathlib import Path
 
 import cv2
@@ -8,7 +9,13 @@ import mediapipe as mp
 import numpy as np
 
 
-def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preview", action="store_true", help="Show the hand tracking preview window")
+    return parser.parse_args()
+
+
+def run_hand_tracking_server(server_ip: str, server_port: int, preview: bool) -> None:
     """
     Run the hand tracking which sends the hand coordinates via UDP.
 
@@ -136,19 +143,23 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
             frame_final = alpha * frame_annotated + (1 - alpha) * frame
             frame_final = frame_final.astype(np.uint8)
 
-            # Scale down the preview by 30%
-            frame_final = cv2.resize(frame_final, (frame_final.shape[1] * 70 // 100, frame_final.shape[0] * 70 // 100))
+            # Send a small JPEG of the preview to Godot on the next port
+            preview_small = cv2.resize(frame_final, (320 * 2, 240 * 2))
+            ok, preview_jpg = cv2.imencode(".jpg", preview_small, [cv2.IMWRITE_JPEG_QUALITY, 70])
+            if ok:
+                client_socket.sendto(preview_jpg.tobytes(), (server_ip, server_port + 1))
 
-            cv2.imshow("Hand Tracking", frame_final)
-            key = cv2.waitKey(1) & 0xFF
-            if key == ord("q"):
-                break
-            if key == ord(" "):
-                show_landmarks = not show_landmarks
+            if preview:
+                cv2.imshow("Hand Tracking", frame_final)
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord("q"):
+                    break
+                if key == ord(" "):
+                    show_landmarks = not show_landmarks
 
     cv2.destroyAllWindows()
     cap.release()
 
 
 if __name__ == "__main__":
-    run_hand_tracking_server(server_ip="127.0.0.1", server_port=4242)
+    run_hand_tracking_server(server_ip="127.0.0.1", server_port=4242, preview=parse_args().preview)
