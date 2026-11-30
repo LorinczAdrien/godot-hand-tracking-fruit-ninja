@@ -23,6 +23,12 @@ config/icon="res://icon.svg"
 
 LineRenderer="*res://utils/line_renderer.gd"
 
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=2
+
 [dotnet]
 
 project/assembly_name="Virtual Hand Clone"
