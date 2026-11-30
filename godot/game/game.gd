@@ -106,12 +106,12 @@ func _update_time_stop(delta: float) -> void:
 			_set_fruits_frozen(true)
 	_update_time_stop_bar()
 
-# Both hands tracked, raised and open
+# Both hands open
 func _is_time_stop_pose() -> bool:
 	if hand_tracking == null:
 		return false
 	for hand: Hand in [hand_tracking.left_hand, hand_tracking.right_hand]:
-		if hand == null or not hand.is_tracked() or not hand.is_open():
+		if hand == null or hand.gesture != GestureRecognizer.Gesture.OPEN:
 			return false
 	return true
 

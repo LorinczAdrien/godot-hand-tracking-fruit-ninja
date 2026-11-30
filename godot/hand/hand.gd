@@ -35,24 +35,12 @@ const HAND_LINES_MAPPING = [
 	[Landmark.PINKY_DIP, Landmark.PINKY_TIP],
 ]
 
-# [tip, pip] landmark ids per finger, thumb excluded
-const INDEX_FINGER := [Landmark.INDEX_TIP, Landmark.INDEX_PIP]
-const OTHER_FINGERS := [
-	[Landmark.MIDDLE_TIP, Landmark.MIDDLE_PIP],
-	[Landmark.RING_TIP, Landmark.RING_PIP],
-	[Landmark.PINKY_TIP, Landmark.PINKY_PIP],
-]
-const ALL_FINGERS := [
-	[Landmark.INDEX_TIP, Landmark.INDEX_PIP],
-	[Landmark.MIDDLE_TIP, Landmark.MIDDLE_PIP],
-	[Landmark.RING_TIP, Landmark.RING_PIP],
-	[Landmark.PINKY_TIP, Landmark.PINKY_PIP],
-]
-
 # Hand counts as lost if no data arrived for this long
 const TRACKING_TIMEOUT_MS: int = 200
 
 @export var fire_interval: float = 0.3
+# Show the recognized gesture's name under the hand
+@export var show_gesture_label: bool = true
 
 var landmark_sphere: PackedScene = preload("res://hand/hand_landmark.tscn")
 var bullet: PackedScene = preload("res://bullet/bullet.tscn")
@@ -60,12 +48,20 @@ var bullet: PackedScene = preload("res://bullet/bullet.tscn")
 var hand_landmarks: Array[HandLandmark] = []
 var hand_lines: Array[MeshInstance3D] = []
 
+var gesture: GestureRecognizer.Gesture:
+	get:
+		return _gestures.current
+
+var _gestures := GestureRecognizer.new()
+var _gesture_label: Label3D
+
 var _last_data_ms: int = -TRACKING_TIMEOUT_MS
 var _fire_cooldown: float = 0.0
 
 func _ready() -> void:
 	_create_hand_landmark_spheres()
 	_create_hand_lines()
+	_create_gesture_label()
 
 func _create_hand_landmark_spheres() -> void:
 	for i in range(NUM_LANDMARKS):
@@ -80,40 +76,46 @@ func _create_hand_lines() -> void:
 		add_child(line_instance)
 		hand_lines.append(line_instance)
 
+func _create_gesture_label() -> void:
+	_gesture_label = Label3D.new()
+	_gesture_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_gesture_label.no_depth_test = true
+	_gesture_label.pixel_size = 0.02
+	_gesture_label.font_size = 48
+	_gesture_label.outline_size = 16
+	add_child(_gesture_label)
+
 func _process(delta: float) -> void:
 	_update_hand_lines()
 
+	# Gestures use the latest tracked (unsmoothed) positions
+	if is_tracked():
+		_gestures.update(_landmark_targets(), delta)
+	else:
+		_gestures.reset()
+	_update_gesture_label()
+
 	# Shoot while pointing, at most once per fire_interval
 	_fire_cooldown = max(0.0, _fire_cooldown - delta)
-	if _fire_cooldown == 0.0 and is_tracked() and is_pointing():
+	if _fire_cooldown == 0.0 and gesture == GestureRecognizer.Gesture.POINT:
 		_shoot()
 		_fire_cooldown = fire_interval
 
 func is_tracked() -> bool:
 	return Time.get_ticks_msec() - _last_data_ms < TRACKING_TIMEOUT_MS
 
-# Only the index finger straight, middle, ring and pinky curled (thumb is ignored)
-func is_pointing(straight_ratio: float = 1.2, curled_ratio: float = 1.0) -> bool:
-	if _finger_ratio(INDEX_FINGER) < straight_ratio:
-		return false
-	for finger in OTHER_FINGERS:
-		if _finger_ratio(finger) > curled_ratio:
-			return false
-	return true
+func _landmark_targets() -> Array[Vector3]:
+	var targets: Array[Vector3] = []
+	for landmark in hand_landmarks:
+		targets.append(landmark.target)
+	return targets
 
-# Index, middle, ring and pinky all straight (thumb is ignored)
-func is_open(straight_ratio: float = 1.2) -> bool:
-	for finger in ALL_FINGERS:
-		if _finger_ratio(finger) < straight_ratio:
-			return false
-	return true
-
-# Distance wrist->tip relative to wrist->pip
-func _finger_ratio(finger: Array) -> float:
-	var wrist = hand_landmarks[Landmark.WRIST].target
-	var tip_dist = wrist.distance_to(hand_landmarks[finger[0]].target)
-	var pip_dist = wrist.distance_to(hand_landmarks[finger[1]].target)
-	return tip_dist / max(pip_dist, 0.001)
+func _update_gesture_label() -> void:
+	var visible_gesture := show_gesture_label and gesture != GestureRecognizer.Gesture.NONE
+	_gesture_label.visible = visible_gesture
+	if visible_gesture:
+		_gesture_label.text = GestureRecognizer.Gesture.keys()[gesture]
+		_gesture_label.global_position = hand_landmarks[Landmark.WRIST].global_position + Vector3.DOWN * 1.5
 
 func _shoot() -> void:
 	var tip = hand_landmarks[Landmark.INDEX_TIP].global_position
