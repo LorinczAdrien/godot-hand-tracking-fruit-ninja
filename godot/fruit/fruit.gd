@@ -8,6 +8,12 @@ signal escaped
 # Must match the mesh and collision shape radius in fruit.tscn
 const RADIUS: float = 1.5
 
+# Random colours stay bright: strong saturation and brightness, any hue
+const SATURATION_RANGE := Vector2(0.65, 1.0)
+const BRIGHTNESS_RANGE := Vector2(0.85, 1.0)
+
+@onready var _mesh: MeshInstance3D = $Mesh
+
 var velocity: Vector3
 # The fruit escapes once it is fully below this height (the bottom edge of the screen)
 var bottom_y: float
@@ -19,6 +25,12 @@ var _done: bool = false
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.from_hsv(
+		randf(),
+		randf_range(SATURATION_RANGE.x, SATURATION_RANGE.y),
+		randf_range(BRIGHTNESS_RANGE.x, BRIGHTNESS_RANGE.y))
+	_mesh.material_override = material
 
 func destroy() -> void:
 	if _done:
