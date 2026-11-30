@@ -39,8 +39,14 @@ const HAND_LINES_MAPPING = [
 const TRACKING_TIMEOUT_MS: int = 200
 
 @export var fire_interval: float = 0.4
+# Each hand has its own ammo: a shot costs one, and it slowly refills
+@export var max_ammo: int = 10
+@export var ammo_per_second: float = 1.0
 # Show the recognized gesture's name under the hand
 @export var show_gesture_label: bool = true
+
+const AMMO_COLOR: Color = Color.WHITE
+const NO_AMMO_COLOR: Color = Color(1.0, 0.3, 0.25)
 
 var landmark_sphere: PackedScene = preload("res://hand/hand_landmark.tscn")
 var bullet: PackedScene = preload("res://bullet/bullet.tscn")
@@ -52,16 +58,22 @@ var gesture: GestureRecognizer.Gesture:
 	get:
 		return _gestures.current
 
+# Fractional while refilling; a shot needs at least one whole bullet
+var ammo: float
+
 var _gestures := GestureRecognizer.new()
 var _gesture_label: Label3D
+var _ammo_label: Label3D
 
 var _last_data_ms: int = -TRACKING_TIMEOUT_MS
 var _fire_cooldown: float = 0.0
 
 func _ready() -> void:
+	ammo = max_ammo
 	_create_hand_landmark_spheres()
 	_create_hand_lines()
-	_create_gesture_label()
+	_gesture_label = _create_label()
+	_ammo_label = _create_label()
 
 func _create_hand_landmark_spheres() -> void:
 	for i in range(NUM_LANDMARKS):
@@ -76,14 +88,15 @@ func _create_hand_lines() -> void:
 		add_child(line_instance)
 		hand_lines.append(line_instance)
 
-func _create_gesture_label() -> void:
-	_gesture_label = Label3D.new()
-	_gesture_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_gesture_label.no_depth_test = true
-	_gesture_label.pixel_size = 0.02
-	_gesture_label.font_size = 48
-	_gesture_label.outline_size = 16
-	add_child(_gesture_label)
+func _create_label() -> Label3D:
+	var label := Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.02
+	label.font_size = 48
+	label.outline_size = 16
+	add_child(label)
+	return label
 
 func _process(delta: float) -> void:
 	_update_hand_lines()
@@ -95,11 +108,13 @@ func _process(delta: float) -> void:
 		_gestures.reset()
 	_update_gesture_label()
 
-	# Shoot while pointing, at most once per fire_interval
+	ammo = minf(ammo + ammo_per_second * delta, max_ammo)
+	# Shoot while pointing, at most once per fire_interval, while there is ammo
 	_fire_cooldown = max(0.0, _fire_cooldown - delta)
-	if _fire_cooldown == 0.0 and gesture == GestureRecognizer.Gesture.POINT:
-		_shoot()
+	if _fire_cooldown == 0.0 and gesture == GestureRecognizer.Gesture.POINT and ammo >= 1.0 and _shoot():
+		ammo -= 1.0
 		_fire_cooldown = fire_interval
+	_update_ammo_label()
 
 func is_tracked() -> bool:
 	return Time.get_ticks_msec() - _last_data_ms < TRACKING_TIMEOUT_MS
@@ -115,16 +130,25 @@ func _update_gesture_label() -> void:
 	_gesture_label.visible = visible_gesture
 	if visible_gesture:
 		_gesture_label.text = GestureRecognizer.Gesture.keys()[gesture]
-		_gesture_label.global_position = hand_landmarks[Landmark.WRIST].global_position + Vector3.DOWN * 1.5
+		_gesture_label.global_position = hand_landmarks[Landmark.WRIST].global_position + Vector3.DOWN * 2.7
 
-func _shoot() -> void:
+# Just under the wrist, while the hand is tracked; red when empty
+func _update_ammo_label() -> void:
+	_ammo_label.visible = is_tracked()
+	if _ammo_label.visible:
+		_ammo_label.text = "Ammo %d/%d" % [floori(ammo), max_ammo]
+		_ammo_label.modulate = AMMO_COLOR if ammo >= 1.0 else NO_AMMO_COLOR
+		_ammo_label.global_position = hand_landmarks[Landmark.WRIST].global_position + Vector3.DOWN * 1.5
+
+# Returns whether a bullet was fired
+func _shoot() -> bool:
 	# Start and aim on the play plane, where the finger appears to be on screen
 	var camera := get_viewport().get_camera_3d()
 	var tip := PlayPlane.project(camera, hand_landmarks[Landmark.INDEX_TIP].global_position)
 	var knuckle := PlayPlane.project(camera, hand_landmarks[Landmark.INDEX_MCP].global_position)
 	var dir := tip - knuckle
 	if dir.is_zero_approx():
-		return
+		return false
 	dir = dir.normalized()
 	var bullet_inst: Bullet = bullet.instantiate()
 	add_child(bullet_inst)
@@ -132,6 +156,7 @@ func _shoot() -> void:
 	bullet_inst.global_position = tip
 	# dir lies in the XY plane, so BACK is never parallel to it (UP would be when pointing up)
 	bullet_inst.look_at(bullet_inst.global_position + dir, Vector3.BACK)
+	return true
 
 func _update_hand_lines() -> void:
 	for i in HAND_LINES_MAPPING.size():

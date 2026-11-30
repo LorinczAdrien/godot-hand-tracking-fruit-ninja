@@ -10,24 +10,26 @@ var peer: PacketPeerUDP
 var left_hand: Hand
 var right_hand: Hand
 
-@export var show_left_hand: bool = true
-@export var show_right_hand: bool = true
-
 @export var hand_fire_interval: float = 0.4
+@export var hand_max_ammo: int = 10
+@export var hand_ammo_per_second: float = 1.0
+@export var hand_show_gesture_label: bool = true
 
 func _ready() -> void:
 	server = UDPServer.new()
 	server.listen(PORT)
 	
-	if show_left_hand:
-		left_hand = _create_new_hand()
-		
-	if show_right_hand:
-		right_hand = _create_new_hand()
+	left_hand = _create_new_hand()
+	right_hand = _create_new_hand()
+	left_hand.name = "LeftHand"
+	right_hand.name = "RightHand"
 
 func _create_new_hand() -> Hand:
 	var hand_instance := Hand.new()
 	hand_instance.fire_interval = hand_fire_interval
+	hand_instance.max_ammo = hand_max_ammo
+	hand_instance.ammo_per_second = hand_ammo_per_second
+	hand_instance.show_gesture_label = hand_show_gesture_label
 	add_child(hand_instance)
 	return hand_instance
 
@@ -60,8 +62,8 @@ func _process(_delta: float) -> void:
 
 	var hands_data = _parse_hands_from_packet(data)
 
-	if hands_data["left"] != null and show_left_hand:
+	if hands_data["left"] != null:
 		left_hand.parse_hand_landmarks_from_data(hands_data["left"])
 
-	if hands_data["right"] != null and show_right_hand:
+	if hands_data["right"] != null:
 		right_hand.parse_hand_landmarks_from_data(hands_data["right"])

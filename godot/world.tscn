@@ -52,9 +52,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
 
 [node name="HandTracking" type="Node3D" parent="." unique_id=146020620]
 script = ExtResource("1_vbggk")
+hand_ammo_per_second = 1.2
 
 [node name="Game" type="Node3D" parent="." unique_id=1156736887 node_paths=PackedStringArray("hand_tracking")]
 script = ExtResource("2_game")
+max_hp = 25
+spawn_interval_decrease_per_score = 0.005
+fall_speed_increase_per_score = 0.05
 hand_tracking = NodePath("../HandTracking")
 
 [node name="HUD" type="CanvasLayer" parent="Game" unique_id=480502049]
@@ -65,7 +69,7 @@ offset_top = 24.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 12
 theme_override_font_sizes/font_size = 48
-text = "HP: 10    Score: 0"
+text = "HP: ?    Score: ?"
 
 [node name="TimeStop" type="VBoxContainer" parent="Game/HUD" unique_id=1286018275]
 offset_left = 32.0
