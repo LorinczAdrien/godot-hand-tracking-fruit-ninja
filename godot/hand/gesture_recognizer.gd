@@ -4,7 +4,7 @@ class_name GestureRecognizer
 
 # Turns a hand's landmark positions into one named gesture
 
-enum Gesture { NONE, POINT, OPEN }
+enum Gesture { NONE, POINT, OPEN, V }
 
 enum FingerState { STRAIGHT, CURLED, BETWEEN }
 
@@ -20,6 +20,7 @@ const FINGERS := [
 const GESTURE_PATTERNS := {
 	Gesture.POINT: [FingerState.STRAIGHT, FingerState.CURLED, FingerState.CURLED, FingerState.CURLED],
 	Gesture.OPEN: [FingerState.STRAIGHT, FingerState.STRAIGHT, FingerState.STRAIGHT, FingerState.STRAIGHT],
+	Gesture.V: [FingerState.STRAIGHT, FingerState.STRAIGHT, FingerState.CURLED, FingerState.CURLED],
 }
 
 # A finger is straight when its tip is this much farther from the wrist than its pip joint

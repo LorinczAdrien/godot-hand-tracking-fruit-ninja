@@ -2,7 +2,7 @@ extends Area3D
 
 class_name Fruit
 
-signal shot
+signal destroyed
 signal escaped
 
 # Must match the mesh and collision shape radius in fruit.tscn
@@ -14,11 +14,18 @@ var bottom_y: float
 # Stops the fruit in place (time stop); it can still be shot
 var frozen: bool = false
 
-# Set once the fruit was shot or escaped, so it is only counted once
+# Set once the fruit was destroyed or escaped, so it is only counted once
 var _done: bool = false
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
+
+func destroy() -> void:
+	if _done:
+		return
+	_done = true
+	destroyed.emit()
+	queue_free()
 
 func _physics_process(delta: float) -> void:
 	if frozen:
@@ -32,7 +39,5 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if _done or not body is Bullet:
 		return
-	_done = true
 	body.queue_free()
-	shot.emit()
-	queue_free()
+	destroy()
