@@ -1,5 +1,7 @@
 extends Node3D
 
+class_name HandTracking
+
 const PORT: int = 4242
 
 var server: UDPServer

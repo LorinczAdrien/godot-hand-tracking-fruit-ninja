@@ -11,6 +11,8 @@ const RADIUS: float = 1.5
 var velocity: Vector3
 # The fruit escapes once it is fully below this height (the bottom edge of the screen)
 var bottom_y: float
+# Stops the fruit in place (time stop); it can still be shot
+var frozen: bool = false
 
 # Set once the fruit was shot or escaped, so it is only counted once
 var _done: bool = false
@@ -19,6 +21,8 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
+	if frozen:
+		return
 	global_position += velocity * delta
 	if not _done and global_position.y < bottom_y - RADIUS:
 		_done = true

@@ -42,6 +42,12 @@ const OTHER_FINGERS := [
 	[Landmark.RING_TIP, Landmark.RING_PIP],
 	[Landmark.PINKY_TIP, Landmark.PINKY_PIP],
 ]
+const ALL_FINGERS := [
+	[Landmark.INDEX_TIP, Landmark.INDEX_PIP],
+	[Landmark.MIDDLE_TIP, Landmark.MIDDLE_PIP],
+	[Landmark.RING_TIP, Landmark.RING_PIP],
+	[Landmark.PINKY_TIP, Landmark.PINKY_PIP],
+]
 
 # Hand counts as lost if no data arrived for this long
 const TRACKING_TIMEOUT_MS: int = 200
@@ -92,6 +98,13 @@ func is_pointing(straight_ratio: float = 1.2, curled_ratio: float = 1.0) -> bool
 		return false
 	for finger in OTHER_FINGERS:
 		if _finger_ratio(finger) > curled_ratio:
+			return false
+	return true
+
+# Index, middle, ring and pinky all straight (thumb is ignored)
+func is_open(straight_ratio: float = 1.2) -> bool:
+	for finger in ALL_FINGERS:
+		if _finger_ratio(finger) < straight_ratio:
 			return false
 	return true
 

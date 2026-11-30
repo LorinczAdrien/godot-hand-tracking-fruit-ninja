@@ -32,8 +32,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
 [node name="HandTracking" type="Node3D" parent="." unique_id=146020620]
 script = ExtResource("1_vbggk")
 
-[node name="Game" type="Node3D" parent="."]
+[node name="Game" type="Node3D" parent="." node_paths=PackedStringArray("hand_tracking")]
 script = ExtResource("2_game")
+hand_tracking = NodePath("../HandTracking")
 
 [node name="HUD" type="CanvasLayer" parent="Game"]
 
@@ -44,6 +45,27 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 12
 theme_override_font_sizes/font_size = 48
 text = "HP: 10    Score: 0"
+
+[node name="TimeStop" type="VBoxContainer" parent="Game/HUD"]
+offset_left = 32.0
+offset_top = 112.0
+offset_right = 632.0
+offset_bottom = 200.0
+
+[node name="Label" type="Label" parent="Game/HUD/TimeStop"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+text = "Time stop: ready (show both open hands)"
+
+[node name="Bar" type="ProgressBar" parent="Game/HUD/TimeStop"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+max_value = 1.0
+step = 0.001
+value = 1.0
+show_percentage = false
 
 [node name="GameOver" type="CenterContainer" parent="Game/HUD"]
 visible = false
