@@ -136,6 +136,9 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
             frame_final = alpha * frame_annotated + (1 - alpha) * frame
             frame_final = frame_final.astype(np.uint8)
 
+            # Scale down the preview by 30%
+            frame_final = cv2.resize(frame_final, (frame_final.shape[1] * 70 // 100, frame_final.shape[0] * 70 // 100))
+
             cv2.imshow("Hand Tracking", frame_final)
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
