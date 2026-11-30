@@ -11,8 +11,10 @@ const PLAY_PLANE_Z: float = 1.0
 @export var max_hp: int = 10
 @export var spawn_interval_min: float = 0.8
 @export var spawn_interval_max: float = 1.6
+@export var spawn_interval_decrease_per_score: float = 0.01
 @export var fall_speed_min: float = 4.0
 @export var fall_speed_max: float = 8.0
+@export var fall_speed_increase_per_score: float = 0.1
 
 @export var hand_tracking: HandTracking
 # Time stop: both hands raised and open for time_stop_hold seconds freezes the fruits
@@ -139,6 +141,10 @@ func _on_fruit_shot() -> void:
 	if is_game_over:
 		return
 	score += 1
+	spawn_interval_min -= spawn_interval_decrease_per_score
+	spawn_interval_max -= spawn_interval_decrease_per_score
+	fall_speed_min += fall_speed_increase_per_score
+	fall_speed_max += fall_speed_increase_per_score
 	_update_stats()
 
 func _on_fruit_escaped() -> void:
