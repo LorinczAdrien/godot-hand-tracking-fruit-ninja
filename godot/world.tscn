@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://bifbs5sm3l0if"]
 
+[ext_resource type="Texture2D" uid="uid://bvdefrpcyw7ei" path="res://assets/background/basic_dojo.png" id="1_tlwt5"]
 [ext_resource type="Script" uid="uid://bibidn0ysjs6e" path="res://hand/hand_tracking.gd" id="1_vbggk"]
-[ext_resource type="Script" path="res://game/game.gd" id="2_game"]
+[ext_resource type="Script" uid="uid://f1ef31m2t7wq" path="res://game/game.gd" id="2_game"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_3lt1c"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -11,16 +12,35 @@ ground_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
 sky_material = SubResource("ProceduralSkyMaterial_3lt1c")
 
 [sub_resource type="Environment" id="Environment_jiyc6"]
-background_mode = 1
+background_mode = 3
 background_color = Color(0.5518, 0.75472, 0.89, 1)
+background_canvas_max_layer = -1
 sky = SubResource("Sky_d7h00")
 ambient_light_source = 3
 tonemap_mode = 2
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aqk2v"]
+atlas = ExtResource("1_tlwt5")
+region = Rect2(1.4265289, 512.1191, 1021.6102, 765.6558)
 
 [node name="World" type="Node3D" unique_id=390079430]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=343783008]
 environment = SubResource("Environment_jiyc6")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="WorldEnvironment" unique_id=245906782]
+layer = -1
+
+[node name="TextureRect" type="TextureRect" parent="WorldEnvironment/CanvasLayer" unique_id=1605074461]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_aqk2v")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=879703477]
 transform = Transform3D(-0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, 0.75, -0.433013, 0, 0, 0)
@@ -32,13 +52,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
 [node name="HandTracking" type="Node3D" parent="." unique_id=146020620]
 script = ExtResource("1_vbggk")
 
-[node name="Game" type="Node3D" parent="." node_paths=PackedStringArray("hand_tracking")]
+[node name="Game" type="Node3D" parent="." unique_id=1156736887 node_paths=PackedStringArray("hand_tracking")]
 script = ExtResource("2_game")
 hand_tracking = NodePath("../HandTracking")
 
-[node name="HUD" type="CanvasLayer" parent="Game"]
+[node name="HUD" type="CanvasLayer" parent="Game" unique_id=480502049]
 
-[node name="Stats" type="Label" parent="Game/HUD"]
+[node name="Stats" type="Label" parent="Game/HUD" unique_id=1521846344]
 offset_left = 32.0
 offset_top = 24.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -46,20 +66,20 @@ theme_override_constants/outline_size = 12
 theme_override_font_sizes/font_size = 48
 text = "HP: 10    Score: 0"
 
-[node name="TimeStop" type="VBoxContainer" parent="Game/HUD"]
+[node name="TimeStop" type="VBoxContainer" parent="Game/HUD" unique_id=1286018275]
 offset_left = 32.0
 offset_top = 112.0
 offset_right = 632.0
 offset_bottom = 200.0
 
-[node name="Label" type="Label" parent="Game/HUD/TimeStop"]
+[node name="Label" type="Label" parent="Game/HUD/TimeStop" unique_id=466744060]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 text = "Time stop: ready (show both open hands)"
 
-[node name="Bar" type="ProgressBar" parent="Game/HUD/TimeStop"]
+[node name="Bar" type="ProgressBar" parent="Game/HUD/TimeStop" unique_id=1559024715]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 max_value = 1.0
@@ -67,7 +87,7 @@ step = 0.001
 value = 1.0
 show_percentage = false
 
-[node name="GameOver" type="CenterContainer" parent="Game/HUD"]
+[node name="GameOver" type="CenterContainer" parent="Game/HUD" unique_id=1638931271]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -75,33 +95,33 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Game/HUD/GameOver"]
+[node name="Panel" type="PanelContainer" parent="Game/HUD/GameOver" unique_id=1316753198]
 layout_mode = 2
 
-[node name="Margin" type="MarginContainer" parent="Game/HUD/GameOver/Panel"]
+[node name="Margin" type="MarginContainer" parent="Game/HUD/GameOver/Panel" unique_id=1154009916]
 layout_mode = 2
 theme_override_constants/margin_left = 64
 theme_override_constants/margin_top = 48
 theme_override_constants/margin_right = 64
 theme_override_constants/margin_bottom = 48
 
-[node name="VBox" type="VBoxContainer" parent="Game/HUD/GameOver/Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Game/HUD/GameOver/Panel/Margin" unique_id=1159992762]
 layout_mode = 2
 theme_override_constants/separation = 32
 
-[node name="Title" type="Label" parent="Game/HUD/GameOver/Panel/Margin/VBox"]
+[node name="Title" type="Label" parent="Game/HUD/GameOver/Panel/Margin/VBox" unique_id=1247179830]
 layout_mode = 2
 theme_override_font_sizes/font_size = 72
 text = "Game over"
 horizontal_alignment = 1
 
-[node name="FinalScore" type="Label" parent="Game/HUD/GameOver/Panel/Margin/VBox"]
+[node name="FinalScore" type="Label" parent="Game/HUD/GameOver/Panel/Margin/VBox" unique_id=939383692]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "Score: 0"
 horizontal_alignment = 1
 
-[node name="Restart" type="Button" parent="Game/HUD/GameOver/Panel/Margin/VBox"]
+[node name="Restart" type="Button" parent="Game/HUD/GameOver/Panel/Margin/VBox" unique_id=1031912385]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "Restart"
