@@ -73,6 +73,8 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
             client_socket.sendto(encoded_coords.encode(), (server_ip, server_port))
 
             # Draw the hand landmarks on the frame
+            # Text is drawn after the preview is mirrored (so it stays readable): (text, bbox x, bbox right, bbox y)
+            labels = []
             if results.hand_landmarks:
                 for hand_landmarks, handedness in zip(results.hand_landmarks, results.handedness):
                     mp.tasks.vision.drawing_utils.draw_landmarks(
@@ -105,15 +107,22 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
                     # label left/right handedness
                     classification = handedness[0].category_name
                     score = handedness[0].score
-                    cv2.putText(
-                        frame_annotated,
-                        f"{classification}: {score * 100:.0f}%",
-                        (x, y - 10),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        0.5,
-                        (255, 255, 255),
-                        2,
-                    )
+                    labels.append((f"{classification}: {score * 100:.0f}%", x, right, y))
+
+            # Mirror the preview so it moves like a mirror; detection and the sent data use the original frame
+            frame = cv2.flip(frame, 1)
+            frame_annotated = cv2.flip(frame_annotated, 1)
+            for text, x, right, y in labels:
+                # After mirroring, the bbox's left edge is where its right edge was
+                cv2.putText(
+                    frame_annotated,
+                    text,
+                    (frame.shape[1] - right, y - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5,
+                    (255, 255, 255),
+                    2,
+                )
 
             if show_landmarks and alpha < 1.0:
                 alpha += 0.05
@@ -127,7 +136,6 @@ def run_hand_tracking_server(server_ip: str, server_port: int) -> None:
             frame_final = alpha * frame_annotated + (1 - alpha) * frame
             frame_final = frame_final.astype(np.uint8)
 
-            # cv2.imshow("Hand Tracking", cv2.flip(frame_final, 1))
             cv2.imshow("Hand Tracking", frame_final)
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
