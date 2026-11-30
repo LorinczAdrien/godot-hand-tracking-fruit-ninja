@@ -3,6 +3,7 @@ extends Node3D
 const PORT: int = 4242
 
 var server: UDPServer
+var peer: PacketPeerUDP
 
 var left_hand: Hand
 var right_hand: Hand
@@ -39,13 +40,23 @@ func _parse_hands_from_packet(data: PackedByteArray) -> Dictionary:
 
 func _process(_delta: float) -> void:
 	server.poll()
+	# A new sender replaces the old one
 	if server.is_connection_available():
-		var peer = server.take_connection()
-		var data = peer.get_packet()
-		var hands_data = _parse_hands_from_packet(data)
-		
-		if hands_data["left"] != null and show_left_hand:
-			left_hand.parse_hand_landmarks_from_data(hands_data["left"])
-			
-		if hands_data["right"] != null and show_right_hand:
-			right_hand.parse_hand_landmarks_from_data(hands_data["right"])
+		peer = server.take_connection()
+	if peer == null:
+		return
+
+	# Drain the queue and keep only the newest packet
+	var data := PackedByteArray()
+	while peer.get_available_packet_count() > 0:
+		data = peer.get_packet()
+	if data.is_empty():
+		return
+
+	var hands_data = _parse_hands_from_packet(data)
+
+	if hands_data["left"] != null and show_left_hand:
+		left_hand.parse_hand_landmarks_from_data(hands_data["left"])
+
+	if hands_data["right"] != null and show_right_hand:
+		right_hand.parse_hand_landmarks_from_data(hands_data["right"])
