@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://bvdefrpcyw7ei" path="res://assets/background/basic_dojo.png" id="1_tlwt5"]
 [ext_resource type="Script" uid="uid://bibidn0ysjs6e" path="res://hand/hand_tracking.gd" id="1_vbggk"]
 [ext_resource type="Script" uid="uid://f1ef31m2t7wq" path="res://game/game.gd" id="2_game"]
-[ext_resource type="Script" path="res://hand/camera_preview.gd" id="3_preview"]
+[ext_resource type="Script" uid="uid://b3t04jeg3blre" path="res://hand/camera_preview.gd" id="3_preview"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_3lt1c"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -88,20 +88,20 @@ step = 0.001
 value = 1.0
 show_percentage = false
 
-[node name="Laser" type="VBoxContainer" parent="Game/HUD"]
+[node name="Laser" type="VBoxContainer" parent="Game/HUD" unique_id=875681835]
 offset_left = 32.0
 offset_top = 212.0
 offset_right = 632.0
 offset_bottom = 300.0
 
-[node name="Label" type="Label" parent="Game/HUD/Laser"]
+[node name="Label" type="Label" parent="Game/HUD/Laser" unique_id=198342252]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 text = "Laser: ready (V with both hands)"
 
-[node name="Bar" type="ProgressBar" parent="Game/HUD/Laser"]
+[node name="Bar" type="ProgressBar" parent="Game/HUD/Laser" unique_id=154660284]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 max_value = 1.0
@@ -109,7 +109,7 @@ step = 0.001
 value = 1.0
 show_percentage = false
 
-[node name="CameraPreview" type="TextureRect" parent="Game/HUD"]
+[node name="CameraPreview" type="TextureRect" parent="Game/HUD" unique_id=2011743917]
 visible = false
 anchors_preset = 2
 anchor_top = 1.0

@@ -6,6 +6,8 @@ const FRUIT_SCENE: PackedScene = preload("res://fruit/fruit.tscn")
 
 # Thickness of the laser beam; fruits it touches are cut
 const LASER_THICKNESS: float = 0.4
+# A pinch grabs a bomb whose center is closer than this to the pinch point
+const GRAB_DISTANCE: float = 2.5
 
 @export var max_hp: int = 10
 # Difficulty at score 0; it grows with the score (see _next_spawn_interval and _next_fall_speed)
@@ -17,6 +19,11 @@ const LASER_THICKNESS: float = 0.4
 @export var fall_speed_min: float = 4.0
 @export var fall_speed_max: float = 8.0
 @export var fall_speed_increase_per_score: float = 0.1
+# Chance that a spawn is a bomb instead of a fruit, and the HP lost when a bomb falls through the bottom
+@export var bomb_chance: float = 0.15
+@export var bomb_damage: int = 3
+# How long a bomb must be pinched to defuse it
+@export var bomb_hold_time: float = 0.3
 
 @export var hand_tracking: HandTracking
 # Time stop: both hands open for time_stop_hold seconds freezes the fruits
@@ -42,7 +49,12 @@ var score: int
 var is_game_over: bool = false
 
 var _fruits: Node3D
+var _bombs: Node3D
 var _spawn_timer: float = 0.0
+
+# Per hand, while it pinches a bomb: the bomb, and how long it has been held
+var _held_bombs: Dictionary[Hand, Bomb] = {}
+var _hold_time: Dictionary[Hand, float] = {}
 
 var _time_stop: Ability
 var _laser: Ability
@@ -52,6 +64,9 @@ func _ready() -> void:
 	_fruits = Node3D.new()
 	_fruits.name = "Fruits"
 	add_child(_fruits)
+	_bombs = Node3D.new()
+	_bombs.name = "Bombs"
+	add_child(_bombs)
 
 	_time_stop = Ability.new(time_stop_duration, time_stop_cooldown, time_stop_hold)
 	_time_stop.started.connect(_set_fruits_frozen.bind(true))
@@ -63,7 +78,7 @@ func _ready() -> void:
 	start_game()
 
 func start_game() -> void:
-	_clear_fruits()
+	_clear_objects()
 	hp = max_hp
 	score = 0
 	is_game_over = false
@@ -82,12 +97,16 @@ func _process(delta: float) -> void:
 	_laser.update(delta, _both_hands_show(GestureRecognizer.Gesture.V))
 	_update_laser_beam()
 	_update_ability_bars()
-	# No new fruits while time is stopped
+	_update_grabbing(delta)
+	# No new fruits or bombs while time is stopped
 	if _time_stop.is_active():
 		return
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_fruit()
+		if randf() < bomb_chance:
+			_spawn_bomb()
+		else:
+			_spawn_fruit()
 		_spawn_timer = _next_spawn_interval()
 
 func _spawn_fruit() -> void:
@@ -104,6 +123,22 @@ func _spawn_fruit() -> void:
 	fruit.bottom_y = bottom_right.y
 	fruit.destroyed.connect(_on_fruit_destroyed)
 	fruit.escaped.connect(_on_fruit_escaped)
+
+func _spawn_bomb() -> void:
+	var corners := _play_area_corners()
+	var top_left: Vector3 = corners[0]
+	var bottom_right: Vector3 = corners[1]
+
+	var bomb := Bomb.new()
+	_bombs.add_child(bomb)
+	# Start just above the top edge, fully inside the middle of the screen (outside the side margins)
+	var margin := (bottom_right.x - top_left.x) * 0.2 + Bomb.RADIUS
+	var x = randf_range(top_left.x + margin, bottom_right.x - margin)
+	bomb.global_position = Vector3(x, top_left.y + Bomb.RADIUS, PlayPlane.Z)
+	bomb.velocity = Vector3.DOWN * _next_fall_speed()
+	bomb.bottom_y = bottom_right.y
+	bomb.frozen = _time_stop.is_active()
+	bomb.fell.connect(_lose_hp.bind(bomb_damage))
 
 # Difficulty is derived from the score, so it starts over when the score is reset
 func _next_spawn_interval() -> float:
@@ -128,6 +163,56 @@ func _both_hands_show(gesture: GestureRecognizer.Gesture) -> bool:
 func _set_fruits_frozen(frozen: bool) -> void:
 	for fruit: Fruit in _fruits.get_children():
 		fruit.frozen = frozen
+	for bomb: Bomb in _bombs.get_children():
+		bomb.frozen = frozen
+
+# A pinching hand grabs the nearest free bomb in reach; held for bomb_hold_time, the bomb is defused.
+# Letting go earlier releases it and it keeps falling
+func _update_grabbing(delta: float) -> void:
+	if hand_tracking == null:
+		return
+	for hand: Hand in [hand_tracking.left_hand, hand_tracking.right_hand]:
+		if hand == null:
+			continue
+		var bomb: Bomb = _held_bombs.get(hand)
+
+		if hand.gesture != GestureRecognizer.Gesture.PINCH:
+			if bomb != null:
+				bomb.held = false
+			_held_bombs.erase(hand)
+			_hold_time.erase(hand)
+			continue
+
+		if bomb == null:
+			bomb = _free_bomb_near(_pinch_point(hand))
+			if bomb == null:
+				continue
+			bomb.held = true
+			_held_bombs[hand] = bomb
+			_hold_time[hand] = 0.0
+
+		_hold_time[hand] += delta
+		if _hold_time[hand] >= bomb_hold_time:
+			bomb.defuse()
+			_held_bombs.erase(hand)
+			_hold_time.erase(hand)
+
+# Between the thumb and index fingertips, on the play plane where it appears on screen
+func _pinch_point(hand: Hand) -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	var thumb_tip := hand.hand_landmarks[Hand.Landmark.THUMB_TIP].global_position
+	var index_tip := hand.hand_landmarks[Hand.Landmark.INDEX_TIP].global_position
+	return PlayPlane.project(camera, (thumb_tip + index_tip) / 2.0)
+
+func _free_bomb_near(point: Vector3) -> Bomb:
+	var nearest: Bomb = null
+	var nearest_distance := GRAB_DISTANCE
+	for bomb: Bomb in _bombs.get_children():
+		var distance := bomb.global_position.distance_to(point)
+		if not bomb.held and not bomb.is_queued_for_deletion() and distance < nearest_distance:
+			nearest = bomb
+			nearest_distance = distance
+	return nearest
 
 func _create_laser_beam() -> void:
 	var material := StandardMaterial3D.new()
@@ -194,23 +279,28 @@ func _on_fruit_destroyed() -> void:
 	_update_stats()
 
 func _on_fruit_escaped() -> void:
+	_lose_hp(1)
+
+func _lose_hp(amount: int) -> void:
 	if is_game_over:
 		return
-	hp = maxi(hp - 1, 0)
+	hp = maxi(hp - amount, 0)
 	_update_stats()
 	if hp == 0:
 		_end_game()
 
 func _end_game() -> void:
 	is_game_over = true
-	_clear_fruits()
+	_clear_objects()
 	_laser_beam.hide()
 	_final_score_label.text = "Score: %d" % score
 	_game_over_screen.show()
 
-func _clear_fruits() -> void:
-	for fruit in _fruits.get_children():
-		fruit.queue_free()
+func _clear_objects() -> void:
+	for node in _fruits.get_children() + _bombs.get_children():
+		node.queue_free()
+	_held_bombs.clear()
+	_hold_time.clear()
 
 func _update_stats() -> void:
 	_stats_label.text = "HP: %d    Score: %d" % [hp, score]
